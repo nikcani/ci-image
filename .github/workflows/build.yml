@@ -1,0 +1,37 @@
+name: build
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v32
+      - name: Build the image
+        run: nix build .#image --print-build-logs
+      - name: Check that the tools start
+        run: |
+          docker load < result
+          docker run --rm ghcr.io/nikcani/ci-image:latest bash -euc \
+            'forgejo-runner --version; git --version; node --version; bun --version; test "$(id -u)" = 1000'
+      - name: Push to ghcr.io
+        if: github.event_name != 'pull_request'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker tag ghcr.io/nikcani/ci-image:latest "ghcr.io/nikcani/ci-image:$GITHUB_SHA"
+          docker push "ghcr.io/nikcani/ci-image:$GITHUB_SHA"
+          docker push ghcr.io/nikcani/ci-image:latest
