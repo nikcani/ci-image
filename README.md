@@ -32,6 +32,11 @@ exports what a dev shell would set (`PKG_CONFIG_PATH`, the compiler wrapper's fl
 directories). `BASH_ENV` points to it, so every `bash`, interactive or not, has these variables.
 A program started without bash in between does not: `source /etc/build-env.sh` first.
 
+**Prebuilt programs run.** `/lib64/ld-linux-x86-64.so.2` exists and `LD_LIBRARY_PATH` names
+liblzma and libstdc++, so programs built for an ordinary Linux start: the Tauri CLI from npm,
+and Claude Code after `bun install -g @anthropic-ai/claude-code` (tried on 2026-12-27; it is
+not part of the image).
+
 Tried on 2026-12-27 with a Tauri 2 prototype: `cargo test` passes, `tauri build --no-bundle`
 builds in about 3 minutes, and the built program opens its window on `Xvfb`.
 

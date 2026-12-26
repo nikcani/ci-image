@@ -81,8 +81,13 @@
               # for hunspell dictionaries in <XDG_DATA_DIRS>/hunspell.
               echo 'export XDG_DATA_DIRS=${pkgs.hunspellDicts.de_DE}/share:${pkgs.gsettings-desktop-schemas}/share/gsettings-schemas/${pkgs.gsettings-desktop-schemas.name}:${pkgs.gtk3}/share/gsettings-schemas/${pkgs.gtk3.name}'
               echo 'export GIO_MODULE_DIR=${pkgs.glib-networking}/lib/gio/modules'
-              # Prebuilt binaries from npm (the Tauri CLI) link against liblzma.
-              echo 'export LD_LIBRARY_PATH=${pkgs.lib.makeLibraryPath [ pkgs.xz ]}'
+              # Prebuilt binaries from npm link against liblzma (the Tauri CLI) and libstdc++.
+              echo 'export LD_LIBRARY_PATH=${
+                pkgs.lib.makeLibraryPath [
+                  pkgs.xz
+                  pkgs.stdenv.cc.cc.lib
+                ]
+              }'
               # Blank windows without a GPU otherwise.
               echo 'export WEBKIT_DISABLE_DMABUF_RENDERER=1'
             } > $out/etc/build-env.sh
@@ -111,6 +116,10 @@
         extraCommands = ''
           mkdir -p data tmp
           chmod 1777 data tmp
+          # Prebuilt programs (Claude Code, the Tauri CLI from npm) ask for the loader at
+          # its usual path, which a Nix image does not have by itself.
+          mkdir -p lib64
+          ln -s ${pkgs.glibc}/lib/ld-linux-x86-64.so.2 lib64/ld-linux-x86-64.so.2
         '';
         config = {
           User = "1000:1000";
