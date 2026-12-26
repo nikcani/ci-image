@@ -16,10 +16,24 @@ Defined in [flake.nix](flake.nix), built with Nix from `nixos-unstable` at the l
 
 - `forgejo-runner`
 - `node` (Node.js 26) and `bun`
-- `bash`, `git`, `curl`, `jq`, coreutils, findutils, grep, sed, awk, tar, gzip, zstd, CA certificates
+- Rust (`cargo`, `rustc`, `clippy`, `rustfmt`), a C compiler and `pkg-config`
+- the libraries a Tauri 2 program on Linux builds against: WebKitGTK 4.1, GTK 3, libsoup 3,
+  OpenSSL and their companions
+- a virtual screen for checks that drive a built program: `Xvfb`, `xdotool`, ImageMagick, one
+  font (DejaVu)
+- `bash`, `git`, `curl`, `jq`, coreutils, findutils, grep, sed, awk, tar, gzip, zstd, procps,
+  CA certificates
 
-It runs as uid 1000 (`runner`) with `/data` as home and working directory. There is no Rust
-toolchain, no browser engine and no Docker.
+It runs as uid 1000 (`runner`) with `/data` as home and working directory. There is no Docker
+and no Nix in it. The image is about 1.1 GB compressed.
+
+**Libraries are found through `/etc/build-env.sh`.** Nix has no global library path, so that file
+exports what a dev shell would set (`PKG_CONFIG_PATH`, the compiler wrapper's flags, GTK's data
+directories). `BASH_ENV` points to it, so every `bash`, interactive or not, has these variables.
+A program started without bash in between does not: `source /etc/build-env.sh` first.
+
+Tried on 2026-12-27 with a Tauri 2 prototype: `cargo test` passes, `tauri build --no-bundle`
+builds in about 3 minutes, and the built program opens its window on `Xvfb`.
 
 ## Build
 

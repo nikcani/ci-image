@@ -25,7 +25,8 @@ jobs:
         run: |
           docker load < result
           docker run --rm ghcr.io/nikcani/ci-image:latest bash -euc \
-            'forgejo-runner --version; git --version; node --version; bun --version; test "$(id -u)" = 1000'
+            'forgejo-runner --version; git --version; node --version; bun --version; cargo --version;
+             pkg-config --modversion webkit2gtk-4.1; fc-list | grep -q DejaVu; test "$(id -u)" = 1000'
       - name: Push to ghcr.io
         if: github.event_name != 'pull_request'
         env:
